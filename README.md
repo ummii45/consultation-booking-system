@@ -1,18 +1,32 @@
-# Student Consultation Booking System (SCBS)
+# Student Consultation Booking System (SCBS) - UUM
 
-**Course:** STIWK2014 Software Engineering Project  
-**Session:** Semester A261 (2026/2027)  
+A web-based academic consultation scheduling and booking system built with Java (Servlets & JSP), Apache Tomcat 10, and MySQL (XAMPP).
 
-## Group Members
-1. **MASTURA BINTI MOHAMED RAFI** (Matric No: 313681)
-2. **NURUL NATASYA BINTI ZOLKAFLI** (Matric No: 314041)
-3. **UMMI NURSHAMILA BINTI ZAKARIA** (Matric No: 314038)
+## Group Members (Debuggers.exe)
+* Nurul Natasya (314041)
+* Mastura (313681)
+* Ummi Nurshamila (314038)
 
-## Project Overview
-The Student Consultation Booking System is a web-based application designed to streamline academic consultations between students and lecturers. It replaces manual scheduling (via WhatsApp or email) with an automated system supporting slot creation, booking management, status workflows (Pending, Approved, Rejected, Completed), and double-booking prevention.
+## Core Features (Version 1 - D3)
+1. Role-Based Authentication: Secure Login and Logout for both Students and Lecturers.
+2. Lecturer Module:
+   * Dashboard overview displaying pending requests and upcoming consultations.
+   * Create and manage consultation slots (Date, Start/End Time, Face-to-Face/Online mode, Location/Link).
+   * Approve or Reject student consultation requests (automatically updates slot availability).
+3. Student Module:
+   * Dashboard overview displaying booking statuses and approved upcoming sessions.
+   * Search and browse available consultation slots by lecturer.
+   * Book consultations with discussion topics, double-booking prevention, and booking cancellation.
 
-## Features
-- **User Authentication:** Secure login/logout with role-based access control for Students and Lecturers.
-- **Slot Management:** Lecturers can create slots specifying Face-to-Face location or Online meeting links.
-- **Booking & Prevention:** Students can book available slots with built-in double-booking conflict prevention.
-- **Status Workflow:** Complete tracking from Pending to Approved, Completed, or Rejected.
+## Setup Instructions
+1. Database Setup:
+   * Start Apache and MySQL in XAMPP Control Panel.
+   * Open http://localhost/phpmyadmin, go to the Import tab, and upload scbs_db.sql.
+2. Server Setup:
+   * Ensure JDK 17 and Apache Tomcat 10.1 are installed.
+   * Copy contents of src/main/webapp/ into Tomcat/webapps/scbs/ and compile Java classes into WEB-INF/classes.
+   * Start Tomcat server and access http://localhost:8080/scbs/.
+
+## Default Test Accounts
+* Lecturer: siti@lecturer.edu.my | Password: 1234
+* Student: ali@student.edu.my | Password: 1234
