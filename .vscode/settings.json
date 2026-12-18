@@ -1,0 +1,7 @@
+{
+    "java.project.referencedLibraries": [
+        "lib/**/*.jar",
+        "c:\\Users\\HP\\Downloads\\apache-tomcat-10.1.63-windows-x64\\apache-tomcat-10.1.63\\lib\\servlet-api.jar",
+        "c:\\Users\\HP\\Downloads\\mysql-connector-j-26.10.0\\mysql-connector-j-26.10.0\\mysql-connector-j-26.10.0.jar"
+    ]
+}
