@@ -30,8 +30,8 @@
             ps.setInt(2, bId);
             ps.executeUpdate();
 
-            // Kemas kini status slot dalam consultationSlot supaya hilang dari senarai Available jika Approved
-            String slotState = "Approved".equalsIgnoreCase(newStatus) ? "Booked" : "Available";
+            // Kekalkan status slot sebagai Booked jika Approved atau Completed; Available jika Rejected
+            String slotState = ("Approved".equalsIgnoreCase(newStatus) || "Completed".equalsIgnoreCase(newStatus)) ? "Booked" : "Available";
             PreparedStatement psSlot = conn.prepareStatement(
                 "UPDATE consultationSlot SET status = ? WHERE slot_id = (SELECT slot_id FROM bookings WHERE booking_id = ?)");
             psSlot.setString(1, slotState);
@@ -42,7 +42,7 @@
         }
     }
 
-    int pendingReq = 0, upcomingCount = 0;
+    int pendingReq = 0, upcomingCount = 0, completedCount = 0;
     try (Connection conn = DBConnection.getConnection()) {
         PreparedStatement ps = conn.prepareStatement("SELECT b.booking_status, COUNT(*) FROM bookings b JOIN consultationSlot c ON b.slot_id = c.slot_id WHERE c.lecturer_id = ? GROUP BY b.booking_status");
         ps.setString(1, lecturerId);
@@ -50,6 +50,7 @@
         while (rs.next()) {
             if ("Pending".equalsIgnoreCase(rs.getString(1))) pendingReq = rs.getInt(2);
             if ("Approved".equalsIgnoreCase(rs.getString(1))) upcomingCount = rs.getInt(2);
+            if ("Completed".equalsIgnoreCase(rs.getString(1))) completedCount = rs.getInt(2);
         }
     }
 %>
@@ -76,14 +77,15 @@
             color: #000; padding: 28px 30px; border-radius: 8px; margin-bottom: 25px;
         }
         .banner h2 { font-size: 26px; }
-        .stats-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px; margin-bottom: 25px; }
+        .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; margin-bottom: 25px; }
         .stat-card { background: #9CA3AF; color: #111; padding: 25px; border-radius: 10px; text-align: center; }
         .stat-num { font-size: 36px; font-weight: 800; }
         .section-bar { background: #D1D5DB; color: #111; padding: 12px 18px; border-radius: 6px; font-weight: bold; font-size: 16px; margin-bottom: 15px; }
         .upcoming-card {
             background: #D1D5DB; color: #111; border-radius: 8px; padding: 16px 22px;
-            display: flex; align-items: center; gap: 20px; margin-bottom: 12px;
+            display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px;
         }
+        .upcoming-left { display: flex; align-items: center; gap: 20px; }
         .date-badge {
             background: #A5A6F6; color: #0A0454; padding: 12px 16px; border-radius: 8px;
             text-align: center; font-weight: 800; min-width: 90px; line-height: 1.3;
@@ -93,6 +95,7 @@
         th, td { padding: 14px; text-align: left; border-bottom: 1px solid #9CA3AF; font-size: 15px; }
         .btn-approve { background: #22C55E; color: black; border: none; padding: 7px 15px; border-radius: 6px; font-weight: bold; cursor: pointer; }
         .btn-reject { background: #EF4444; color: white; border: none; padding: 7px 15px; border-radius: 6px; font-weight: bold; cursor: pointer; }
+        .btn-complete { background: #3B4998; color: white; border: none; padding: 7px 15px; border-radius: 6px; font-weight: bold; cursor: pointer; }
         .btn-create { background: #D1D5DB; color: #111; padding: 11px 24px; border-radius: 22px; text-decoration: none; font-weight: bold; display: inline-block; margin-bottom: 20px; font-size: 15px; }
 
         .create-wrap { max-width: 820px; margin: 0 auto; width: 100%; }
@@ -177,25 +180,33 @@
 
             <% if ("home".equals(tab)) { %>
                 <div class="stats-grid">
-                    <div class="stat-card"><div class="stat-num"><i class="fa-regular fa-hourglass-half"></i> <%= pendingReq %></div><div>Pending Request</div></div>
+                    <div class="stat-card"><div class="stat-num"><i class="fa-regular fa-hourglass-half"></i> <%= pendingReq %></div><div>Pending Request</div></div><div class="stat-card"><div class="stat-num"><i class="fa-regular fa-circle-check"></i> <%= upcomingCount %></div><div>Approved Request</div></div>
                     <div class="stat-card"><div class="stat-num"><i class="fa-regular fa-calendar-check"></i> <%= upcomingCount %></div><div>Upcoming Consultation</div></div>
+                    <div class="stat-card"><div class="stat-num"><i class="fa-solid fa-check-double"></i> <%= completedCount %></div><div>Completed Sessions</div></div>
                 </div>
                 <div class="section-bar">Upcoming Consultation</div>
                 <%
                     try (Connection conn = DBConnection.getConnection()) {
-                        String sql = "SELECT s.name, c.slot_date, c.start_time, c.end_time, c.mode, c.location_or_link FROM bookings b JOIN student s ON b.student_id = s.student_id JOIN consultationSlot c ON b.slot_id = c.slot_id WHERE c.lecturer_id = ? AND b.booking_status = 'Approved'";
+                        String sql = "SELECT b.booking_id, s.name, c.slot_date, c.start_time, c.end_time, c.mode, c.location_or_link FROM bookings b JOIN student s ON b.student_id = s.student_id JOIN consultationSlot c ON b.slot_id = c.slot_id WHERE c.lecturer_id = ? AND b.booking_status = 'Approved'";
                         PreparedStatement ps = conn.prepareStatement(sql);
                         ps.setString(1, lecturerId);
                         ResultSet rs = ps.executeQuery();
                         while (rs.next()) {
                 %>
                 <div class="upcoming-card">
-                    <div class="date-badge"><%= rs.getString("slot_date") %></div>
-                    <div>
-                        <b style="font-size:17px;"><%= rs.getString("name") %></b><br>
-                        <span><i class="fa-regular fa-clock"></i> <%= rs.getString("start_time") %> - <%= rs.getString("end_time") %></span><br>
-                        <span><i class="fa-solid fa-location-dot"></i> <%= rs.getString("mode") %> &bull; <%= rs.getString("location_or_link") %></span>
+                    <div class="upcoming-left">
+                        <div class="date-badge"><%= rs.getString("slot_date") %></div>
+                        <div>
+                            <b style="font-size:17px;"><%= rs.getString("name") %></b><br>
+                            <span><i class="fa-regular fa-clock"></i> <%= rs.getString("start_time") %> - <%= rs.getString("end_time") %></span><br>
+                            <span><i class="fa-solid fa-location-dot"></i> <%= rs.getString("mode") %> &bull; <%= rs.getString("location_or_link") %></span>
+                        </div>
                     </div>
+                    <form method="post">
+                        <input type="hidden" name="action" value="updateStatus">
+                        <input type="hidden" name="booking_id" value="<%= rs.getInt("booking_id") %>">
+                        <button type="submit" name="status" value="Completed" class="btn-complete"><i class="fa-solid fa-check"></i> Mark as Completed</button>
+                    </form>
                 </div>
                 <% } } %>
 
@@ -242,20 +253,31 @@
                                 ps.setString(1, lecturerId);
                                 ResultSet rs = ps.executeQuery();
                                 while (rs.next()) {
+                                    String st = rs.getString("booking_status");
                         %>
                         <tr>
                             <td><%= rs.getString("name") %></td>
                             <td><%= rs.getString("slot_date") %> (<%= rs.getString("start_time") %>)</td>
                             <td><%= rs.getString("mode") %></td>
                             <td><%= rs.getString("topic") %></td>
-                            <td><b><%= rs.getString("booking_status") %></b></td>
+                            <td><b><%= st %></b></td>
                             <td>
-                                <form method="post" style="display:inline;">
-                                    <input type="hidden" name="action" value="updateStatus">
-                                    <input type="hidden" name="booking_id" value="<%= rs.getInt("booking_id") %>">
-                                    <button type="submit" name="status" value="Approved" class="btn-approve">Approve</button>
-                                    <button type="submit" name="status" value="Rejected" class="btn-reject">Reject</button>
-                                </form>
+                                <% if ("Pending".equalsIgnoreCase(st)) { %>
+                                    <form method="post" style="display:inline;">
+                                        <input type="hidden" name="action" value="updateStatus">
+                                        <input type="hidden" name="booking_id" value="<%= rs.getInt("booking_id") %>">
+                                        <button type="submit" name="status" value="Approved" class="btn-approve">Approve</button>
+                                        <button type="submit" name="status" value="Rejected" class="btn-reject">Reject</button>
+                                    </form>
+                                <% } else if ("Approved".equalsIgnoreCase(st)) { %>
+                                    <form method="post" style="display:inline;">
+                                        <input type="hidden" name="action" value="updateStatus">
+                                        <input type="hidden" name="booking_id" value="<%= rs.getInt("booking_id") %>">
+                                        <button type="submit" name="status" value="Completed" class="btn-complete">Mark as Completed</button>
+                                    </form>
+                                <% } else { %>
+                                    <span style="color:#4B5563; font-size:13px;">No further action</span>
+                                <% } %>
                             </td>
                         </tr>
                         <% } } %>
@@ -266,3 +288,4 @@
     </div>
 </body>
 </html>
+

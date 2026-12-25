@@ -14,7 +14,7 @@
     if ("book".equals(request.getParameter("action"))) {
         int sId = Integer.parseInt(request.getParameter("slot_id"));
         try (Connection conn = DBConnection.getConnection()) {
-            PreparedStatement chk = conn.prepareStatement("SELECT COUNT(*) FROM bookings WHERE slot_id = ? AND booking_status IN ('Pending', 'Approved')");
+            PreparedStatement chk = conn.prepareStatement("SELECT COUNT(*) FROM bookings WHERE slot_id = ? AND booking_status IN ('Pending', 'Approved', 'Completed')");
             chk.setInt(1, sId);
             ResultSet rsChk = chk.executeQuery();
             if (rsChk.next() && rsChk.getInt(1) > 0) {
@@ -34,7 +34,6 @@
     if ("cancel".equals(request.getParameter("action"))) {
         int bId = Integer.parseInt(request.getParameter("booking_id"));
         try (Connection conn = DBConnection.getConnection()) {
-            // Kembalikan status slot menjadi Available apabila tempahan dibatalkan
             PreparedStatement psSlot = conn.prepareStatement(
                 "UPDATE consultationSlot SET status = 'Available' WHERE slot_id = (SELECT slot_id FROM bookings WHERE booking_id = ?)");
             psSlot.setInt(1, bId);
@@ -47,7 +46,7 @@
         }
     }
 
-    int pendingCount = 0, approvedCount = 0;
+    int pendingCount = 0, approvedCount = 0, completedCount = 0;
     try (Connection conn = DBConnection.getConnection()) {
         PreparedStatement ps = conn.prepareStatement("SELECT booking_status, COUNT(*) FROM bookings WHERE student_id = ? GROUP BY booking_status");
         ps.setString(1, studentId);
@@ -55,6 +54,7 @@
         while (rs.next()) {
             if ("Pending".equalsIgnoreCase(rs.getString(1))) pendingCount = rs.getInt(2);
             if ("Approved".equalsIgnoreCase(rs.getString(1))) approvedCount = rs.getInt(2);
+            if ("Completed".equalsIgnoreCase(rs.getString(1))) completedCount = rs.getInt(2);
         }
     }
 %>
@@ -81,7 +81,7 @@
             color: #000; padding: 28px 30px; border-radius: 8px; margin-bottom: 25px;
         }
         .banner h2 { font-size: 26px; }
-        .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 25px; }
+        .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 25px; }
         .stat-card { background: #D1D5DB; color: #111; padding: 20px; border-radius: 10px; text-align: center; }
         .stat-num { font-size: 32px; font-weight: 800; display: flex; justify-content: center; align-items: center; gap: 10px; }
         .stat-label { font-size: 13px; font-weight: 600; color: #333; margin-top: 6px; }
@@ -94,20 +94,13 @@
             background: #A5A6F6; color: #0A0454; padding: 12px 16px; border-radius: 8px;
             text-align: center; font-weight: 800; min-width: 90px; line-height: 1.3;
         }
-        .search-bar {
-            display: flex; gap: 12px; margin-bottom: 20px;
-        }
+        .search-bar { display: flex; gap: 12px; margin-bottom: 20px; }
         .search-input-wrap {
             flex: 1; background: #E5E7EB; border-radius: 10px; padding: 12px 18px;
             display: flex; align-items: center; gap: 12px;
         }
-        .search-input-wrap input {
-            border: none; background: transparent; outline: none; width: 100%; font-size: 16px; color: #111;
-        }
-        .filter-btn {
-            background: #E5E7EB; color: #111; border: none; border-radius: 10px; padding: 0 18px;
-            font-size: 18px; cursor: pointer;
-        }
+        .search-input-wrap input { border: none; background: transparent; outline: none; width: 100%; font-size: 16px; color: #111; }
+        .filter-btn { background: #E5E7EB; color: #111; border: none; border-radius: 10px; padding: 0 18px; font-size: 18px; cursor: pointer; }
         .slot-card {
             background: #D1D5DB; color: #111; border-radius: 12px; padding: 18px 24px;
             display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;
@@ -120,8 +113,10 @@
         .booking-row { display: flex; align-items: center; justify-content: space-between; padding: 18px 0; border-bottom: 1px solid rgba(255,255,255,0.18); }
         .badge-pending { background: #F59E0B; color: #000; padding: 6px 18px; border-radius: 6px; font-weight: bold; font-size: 13px; }
         .badge-approved { background: #22C55E; color: #000; padding: 6px 18px; border-radius: 6px; font-weight: bold; font-size: 13px; }
+        .badge-completed { background: #A5A6F6; color: #0A0454; padding: 6px 18px; border-radius: 6px; font-weight: bold; font-size: 13px; }
+        .badge-rejected { background: #9CA3AF; color: #111; padding: 6px 18px; border-radius: 6px; font-weight: bold; font-size: 13px; }
         .btn-cancel { background: #EF4444; color: white; border: none; padding: 6px 18px; border-radius: 6px; font-weight: bold; cursor: pointer; font-size: 13px; }
-
+1`
         .book-wrap { max-width: 850px; margin: 0 auto; width: 100%; }
         .profile-header {
             background: #E5E7EB; color: #111; padding: 20px 25px; border-radius: 10px;
@@ -136,7 +131,6 @@
         .btn-full-blue { display: block; text-align: center; width: 100%; background: #3B4998; color: white; border: none; padding: 13px; border-radius: 25px; font-weight: bold; font-size: 16px; cursor: pointer; margin-bottom: 10px; text-decoration: none; }
         .btn-full-white { display: block; text-align: center; width: 100%; background: #E5E7EB; color: #111; padding: 13px; border-radius: 25px; font-weight: bold; font-size: 16px; text-decoration: none; }
 
-        /* Kotak Ralat Merah Figma (Gambar 2) */
         .unsuccessful-card {
             background: #FDE8E8; color: #111; border-radius: 14px; padding: 24px 28px; margin-top: 25px;
             display: flex; align-items: flex-start; gap: 20px; position: relative; box-shadow: 0 6px 20px rgba(0,0,0,0.4);
@@ -150,7 +144,6 @@
             padding: 12px; border-radius: 25px; font-weight: bold; text-decoration: none; margin-top: 16px; font-size: 15px;
         }
 
-        /* Halaman Booking Submitted */
         .submitted-box { background: #E5E7EB; color: #111; border-radius: 12px; padding: 30px; }
         .submitted-status { text-align: center; margin: 25px 0; }
         .pill-pending { background: #FEF08A; color: #854D0E; padding: 6px 24px; border-radius: 20px; font-weight: bold; font-size: 15px; display: inline-block; margin-top: 10px; border: 1px solid #EAB308; }
@@ -255,6 +248,7 @@
             <div class="stats-grid">
                 <div class="stat-card"><div class="stat-num"><i class="fa-regular fa-hourglass-half"></i> <%= pendingCount %></div><div class="stat-label">Pending Request</div></div>
                 <div class="stat-card"><div class="stat-num"><i class="fa-regular fa-circle-check"></i> <%= approvedCount %></div><div class="stat-label">Approved Booking</div></div>
+                <div class="stat-card"><div class="stat-num"><i class="fa-solid fa-check-double"></i> <%= completedCount %></div><div class="stat-label">Completed</div></div>
                 <div class="stat-card"><div class="stat-num"><i class="fa-regular fa-calendar"></i> <%= approvedCount %></div><div class="stat-label">Upcoming</div></div>
             </div>
             <div class="section-bar">Upcoming Consultation</div>
@@ -336,6 +330,10 @@
                     ResultSet rs = ps.executeQuery();
                     while (rs.next()) {
                         String st = rs.getString("booking_status");
+                        String badgeClass = "badge-pending";
+                        if ("Approved".equalsIgnoreCase(st)) badgeClass = "badge-approved";
+                        else if ("Completed".equalsIgnoreCase(st)) badgeClass = "badge-completed";
+                        else if ("Rejected".equalsIgnoreCase(st)) badgeClass = "badge-rejected";
             %>
             <div class="booking-row">
                 <div class="slot-info">
@@ -347,12 +345,14 @@
                     </div>
                 </div>
                 <div style="display:flex; gap:12px; align-items:center;">
-                    <span class="<%= "Approved".equalsIgnoreCase(st) ? "badge-approved" : "badge-pending" %>"><%= st %></span>
+                    <span class="<%= badgeClass %>"><%= st %></span>
+                    <% if (!"Completed".equalsIgnoreCase(st) && !"Rejected".equalsIgnoreCase(st)) { %>
                     <form method="post" style="display:inline;">
                         <input type="hidden" name="action" value="cancel">
                         <input type="hidden" name="booking_id" value="<%= rs.getInt("booking_id") %>">
                         <button type="submit" class="btn-cancel">Cancel</button>
                     </form>
+                    <% } %>
                 </div>
             </div>
             <% } } %>
