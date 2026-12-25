@@ -207,6 +207,17 @@
             </div>
 
         <% } } } else if (bookSlotId != null) {
+            boolean isTaken = false;
+            try (Connection connChk = DBConnection.getConnection()) {
+                PreparedStatement psChk = connChk.prepareStatement("SELECT COUNT(*) FROM bookings WHERE slot_id = ? AND booking_status IN ('Pending', 'Approved', 'Completed')");
+                psChk.setInt(1, Integer.parseInt(bookSlotId));
+                ResultSet rsChk = psChk.executeQuery();
+                if (rsChk.next() && rsChk.getInt(1) > 0) { isTaken = true; }
+            }
+            if (isTaken) {
+                response.sendRedirect("student_dashboard.jsp?tab=slots&slotUnavailable=1");
+                return;
+            }
             try (Connection conn = DBConnection.getConnection()) {
                 PreparedStatement ps = conn.prepareStatement("SELECT c.*, l.name FROM consultationSlot c JOIN lecturer l ON c.lecturer_id = l.lecturer_id WHERE c.slot_id = ?");
                 ps.setInt(1, Integer.parseInt(bookSlotId));
@@ -284,7 +295,7 @@
 
                 <%
                     try (Connection conn = DBConnection.getConnection()) {
-                        String sql = "SELECT c.*, l.name FROM consultationSlot c JOIN lecturer l ON c.lecturer_id = l.lecturer_id WHERE c.status = 'Available' AND l.name LIKE ?";
+                        String sql = "SELECT c.*, l.name FROM consultationSlot c JOIN lecturer l ON c.lecturer_id = l.lecturer_id WHERE l.name LIKE ?";
                         PreparedStatement ps = conn.prepareStatement(sql);
                         ps.setString(1, "%" + searchQuery + "%");
                         ResultSet rs = ps.executeQuery();
@@ -301,13 +312,18 @@
                         </div>
                     </div>
                     <div style="text-align:right;">
-                        <div class="badge-avail"><i class="fa-solid fa-circle-check"></i> Available</div><br>
-                        <a href="?tab=slots&bookSlotId=<%= rs.getInt("slot_id") %>" class="btn-dark">Book Now</a>
+                        <% if ("Available".equalsIgnoreCase(rs.getString("status"))) { %>
+                            <div class="badge-avail"><i class="fa-solid fa-circle-check"></i> Available</div><br>
+                            <a href="?tab=slots&bookSlotId=<%= rs.getInt("slot_id") %>" class="btn-dark">Book Now</a>
+                        <% } else { %>
+                            <div style="background:#FCA5A5; color:#7F1D1D; padding:6px 16px; border-radius:15px; font-size:13px; font-weight:bold; display:inline-block; margin-bottom:8px;"><i class="fa-solid fa-circle-xmark"></i> Booked</div><br>
+                            <a href="?tab=slots&slotUnavailable=1" class="btn-dark" style="background:#6B7280;">Book Now</a>
+                        <% } %>
                     </div>
                 </div>
                 <% } } %>
 
-                <% if (doubleBookingError) { %>
+                <% if (doubleBookingError || request.getParameter("slotUnavailable") != null) { %>
                 <div class="unsuccessful-card">
                     <div class="unsuccessful-icon"><i class="fa-solid fa-exclamation"></i></div>
                     <div style="flex:1;">
@@ -360,4 +376,7 @@
     </div>
 </body>
 </html>
+
+
+
 
