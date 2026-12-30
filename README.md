@@ -28,5 +28,10 @@ A web-based academic consultation scheduling and booking system built with Java 
    * Start Tomcat server and access http://localhost:8080/scbs/.
 
 ## Default Test Accounts
-* Lecturer: siti@lecturer.edu.my | Password: 1234
-* Student: ali@student.edu.my | Password: 1234
+* Lecturer: siti@lecturer.edu.my  | Password: 1234
+            ahmad@lecturer.edu.my | Password: 1234
+            sarah@lecturer.edu.my | Password: 1234
+* Student: ali@student.edu.my     | Password: 1234
+           natasya@student.edu.my | Password: 1234
+           mastura@student.edu.my | Password: 1234
+           ummi@student.edu.my    | Password: 1234
